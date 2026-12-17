@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мой учебный виджет</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 20px;
+    color: #1f2937;
+  }
+  .widget {
+    background: #fff;
+    border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.25);
+    width: 100%;
+    max-width: 760px;
+    padding: 26px;
+    display: grid;
+    gap: 22px;
+  }
+  h1 { font-size: 22px; display: flex; align-items: center; gap: 10px; }
+  h2 {
+    font-size: 15px; text-transform: uppercase; letter-spacing: .06em;
+    color: #6b7280; margin-bottom: 12px;
+  }
+
+  /* Баннер напоминания */
+  .reminder {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    color: #9a3412;
+    padding: 12px 14px;
+    border-radius: 14px;
+    font-size: 14px;
+  }
+  .reminder.show { display: flex; }
+  .reminder button {
+    margin-left: auto;
+    background: #f97316;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .reminder button:hover { background: #ea580c; }
+
+  /* Отсчёт */
+  .countdown-card {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .countdown-card .label { font-size: 13px; opacity: .85; }
+  .countdown-card .subject { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .countdown-card .room { font-size: 13px; opacity: .9; margin-top: 2px; }
+  .countdown-card .timer {
+    margin-left: auto;
+    font-size: 32px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .02em;
+  }
+  .countdown-card .timer small { font-size: 14px; font-weight: 500; opacity: .8; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+
+  /* Расписание */
+  .day {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border-radius: 12px;
+    margin-bottom: 6px; background: #f9fafb;
+  }
+  .day.today { background: #eef2ff; box-shadow: inset 0 0 0 2px #6366f1; }
+  .day-name { font-weight: 700; width: 40px; flex-shrink: 0; padding-top: 3px; }
+  .lessons { flex: 1; display: grid; gap: 6px; }
+  .lesson-row {
+    display: flex; align-items: center; gap: 8px;
+    background: #fff; border: 1px solid #e5e7eb;
+    border-radius: 9px; padding: 6px 10px; font-size: 13px;
+  }
+  .lesson-row.passed { opacity: .45; }
+  .lesson-row.current { border-color: #6366f1; background: #eef2ff; }
+  .lesson-time { color: #6b7280; font-size: 12px; min-width: 84px; }
+  .lesson-subject { font-weight: 600; flex: 1; }
+  .lesson-room {
+    background: #eef2ff; color: #4338ca;
+    font-size: 11px; font-weight: 700;
+    padding: 2px 7px; border-radius: 999px;
+  }
+  .free-day { color: #9ca3af; font-size: 13px; padding: 4px 0; }
+
+  /* Домашка */
+  .add-form { display: flex; gap: 8px; margin-bottom: 12px; }
+  input, select {
+    font: inherit; padding: 10px 12px;
+    border: 1px solid #e5e7eb; border-radius: 10px;
+    outline: none; transition: .2s; width: 100%;
+  }
+  input:focus, select:focus {
+    border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,.15);
+  }
+  button {
+    font: inherit; font-weight: 600; border: none; border-radius: 10px;
+    padding: 10px 16px; background: #6366f1; color: #fff;
+    cursor: pointer; transition: .2s;
+  }
+  button:hover { background: #4f46e5; }
+  .task {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 12px; border-radius: 12px;
+    background: #f9fafb; margin-bottom: 8px;
+  }
+  .task.done { opacity: .55; }
+  .task.done .task-title { text-decoration: line-through; }
+  .task input[type="checkbox"] {
+    width: 18px; height: 18px; margin-top: 2px;
+    accent-color: #6366f1; cursor: pointer; flex-shrink: 0;
+  }
+  .task-body { flex: 1; }
+  .task-title { font-size: 15px; }
+  .task-meta {
+    font-size: 12px; color: #6b7280; margin-top: 3px;
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .badge { padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .badge.soon { background: #fef3c7; color: #92400e; }
+  .badge.overdue { background: #fee2e2; color: #991b1b; }
+  .delete {
+    background: transparent; color: #9ca3af;
+    font-size: 18px; padding: 2px 6px; line-height: 1;
+  }
+  .delete:hover { color: #ef4444; background: #fee2e2; }
+  .empty { text-align: center; color: #9ca3af; font-size: 14px; padding: 16px 0; }
+  .stats { font-size: 13px; color: #6b7280; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="widget">
+  <h1>📚 Учебный виджет</h1>
+
+  <div class="reminder" id="reminder">
+    <span>🔔</span>
+    <span id="reminderText">У тебя есть несделанное ДЗ — не забудь сделать!</span>
+    <button onclick="dismissReminder()">Ок</button>
+  </div>
+
+  <div class="countdown-card" id="countdownCard">
+    <div>
+      <div class="label" id="cdLabel">Загрузка…</div>
+      <div class="subject" id="cdSubject">—</div>
+      <div class="room" id="cdRoom"></div>
+    </div>
+    <div class="timer" id="cdTimer">--:--</div>
+  </div>
+
+  <div class="grid">
+    <section>
+      <h2>🗓 Расписание</h2>
+      <div id="schedule"></div>
+    </section>
+
+    <section>
+      <h2>📝 Домашние задания</h2>
+      <form class="add-form" id="taskForm">
+        <input type="text" id="taskInput" placeholder="Что надо сделать?" required>
+        <select id="taskDay" title="День сдачи">
+          <option value="">Без срока</option>
+          <option>Пн</option><option>Вт</option><option>Ср</option>
+          <option>Чт</option><option>Пт</option><option>Сб</option>
+        </select>
+        <button type="submit">+</button>
+      </form>
+      <div id="tasks"></div>
+      <div class="stats" id="stats"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+/* ================= РАСПИСАНИЕ =================
+   Формат: день → массив уроков
+   { start: '08:30', end: '09:15', subject: '...', room: '...' }
+   Пока это пример — заменим на твои данные с фото.
+*/
+const schedule = {
+  'Пн': [
+    { start: '08:30', end: '09:15', subject: 'Математика', room: '201' },
+    { start: '09:25', end: '10:10', subject: 'Русский язык', room: '201' },
+    { start: '10:25', end: '11:10', subject: 'Физика', room: '305' },
+  ],
+  'Вт': [
+    { start: '08:30', end: '09:15', subject: 'Английский', room: '112' },
+    { start: '09:25', end: '10:10', subject: 'История', room: '210' },
+  ],
+  'Ср': [
+    { start: '08:30', end: '09:15', subject: 'Математика', room: '201' },
+    { start: '09:25', end: '10:10', subject: 'Химия', room: '308' },
+    { start: '10:25', end: '11:10', subject: 'Физкультура', room: 'Спортзал' },
+  ],
+  'Чт': [
+    { start: '08:30', end: '09:15', subject: 'Литература', room: '201' },
+    { start: '09:25', end: '10:10', subject: 'Информатика', room: '404' },
+  ],
+  'Пт': [
+    { start: '08:30', end: '09:15', subject: 'Математика', room: '201' },
+    { start: '09:25', end: '10:10', subject: 'Биология', room: '303' },
+  ],
+  'Сб': [],
+};
+
+const dayOrder = ['Пн','Вт','Ср','Чт','Пт','Сб'];
+const jsDayToName = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+
+/* ================= УТИЛИТЫ ================= */
+function todayName() { return jsDayToName[new Date().getDay()]; }
+
+function parseHM(hm) {
+  const [h, m] = hm.split(':').map(Number);
+  return h * 60 + m;
+}
+function nowMinutes() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+}
+function fmtMinutes(mins) {
+  mins = Math.max(0, Math.ceil(mins));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return h > 0 ? `${h}ч ${String(m).padStart(2,'0')}м` : `${m}м`;
+}
+
+/* ================= ОТСЧЁТ ================= */
+function updateCountdown() {
+  const card = document.getElementById('countdownCard');
+  const label = document.getElementById('cdLabel');
+  const subject = document.getElementById('cdSubject');
+  const room = document.getElementById('cdRoom');
+  const timer = document.getElementById('cdTimer');
+
+  const now = nowMinutes();
+  const today = todayName();
+  const lessons = schedule[today] || [];
+
+  // Ищем текущий урок
+  const current = lessons.find(l => now >= parseHM(l.start) && now < parseHM(l.end));
+  if (current) {
+    const left = parseHM(current.end) - now;
+    label.textContent = 'Сейчас идёт урок';
+    subject.textContent = current.subject;
+    room.textContent = `Кабинет ${current.room} • до конца урока`;
+    timer.innerHTML = `${fmtMinutes(left).replace('м','<small>м</small>').replace('ч','<small>ч</small>')} `;
+    return;
+  }
+
+  // Ищем следующий урок сегодня
+  const next = lessons.find(l => parseHM(l.start) > now);
+  if (next) {
+    const left = parseHM(next.start) - now;
+    label.textContent = 'До начала следующего урока';
+    subject.textContent = next.subject;
+    room.textContent = `Кабинет ${next.room} • начало в ${next.start}`;
+    timer.innerHTML = fmtMinutes(left).replace('ч','<small>ч</small> ').replace('м','<small>м</small>');
+    return;
+  }
+
+  // Уроков сегодня больше нет — ищем ближайший в следующие дни
+  for (let offset = 1; offset <= 7; offset++) {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    const name = jsDayToName[d.getDay()];
+    const list = schedule[name] || [];
+    if (list.length) {
+      const first = list[0];
+      const target = new Date(d);
+      const [h, m] = first.start.split(':').map(Number);
+      target.setHours(h, m, 0, 0);
+      const diffMs = target - new Date();
+      const mins = diffMs / 60000;
+      label.textContent = `До начала уроков (${name})`;
+      subject.textContent = first.subject;
+      room.textContent = `Кабинет ${first.room} • начало в ${first.start}`;
+      const hh = Math.floor(mins / 60);
+      const mm = Math.floor(mins % 60);
+      timer.innerHTML = hh > 0
+        ? `${hh}<small>ч</small> ${String(mm).padStart(2,'0')}<small>м</small>`
+        : `${mm}<small>м</small>`;
+      return;
+    }
+  }
+
+  label.textContent = 'Уроков не найдено';
+  subject.textContent = '—';
+  room.textContent = '';
+  timer.textContent = '';
+}
+
+/* ================= РАСПИСАНИЕ ================= */
+function renderSchedule() {
+  const el = document.getElementById('schedule');
+  const now = nowMinutes();
+  const today = todayName();
+
+  el.innerHTML = dayOrder.map(day => {
+    const lessons = schedule[day] || [];
+    const isToday = day === today;
+    let rows;
+    if (!lessons.length) {
+      rows = '<div class="free-day">— выходной</div>';
+    } else {
+      rows = lessons.map(l => {
+        let cls = 'lesson-row';
+        if (isToday) {
+          const s = parseHM(l.start), e = parseHM(l.end);
+          if (now >= e) cls += ' passed';
+          else if (now >= s) cls += ' current';
+        }
+        return `
+          <div class="${cls}">
+            <span class="lesson-time">${l.start}–${l.end}</span>
+            <span class="lesson-subject">${l.subject}</span>
+            <span class="lesson-room">каб. ${l.room}</span>
+          </div>`;
+      }).join('');
+    }
+    return `
+      <div class="day ${isToday ? 'today' : ''}">
+        <div class="day-name">${day}</div>
+        <div class="lessons">${rows}</div>
+      </div>`;
+  }).join('');
+}
+
+/* ================= ДОМАШКА ================= */
+let tasks = JSON.parse(localStorage.getItem('study-tasks-v2') || '[]');
+function saveTasks() { localStorage.setItem('study-tasks-v2', JSON.stringify(tasks)); }
+
+function renderTasks() {
+  const el = document.getElementById('tasks');
+  if (!tasks.length) {
+    el.innerHTML = '<div class="empty">Пока нет заданий 🎉</div>';
+  } else {
+    el.innerHTML = tasks.map((t, i) => {
+      const isOverdue = t.day && dayOrder.indexOf(t.day) < dayOrder.indexOf(todayName()) && todayName() !== 'Вс';
+      const isSoon = t.day === todayName();
+      return `
+        <div class="task ${t.done ? 'done' : ''}">
+          <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${i})">
+          <div class="task-body">
+            <div class="task-title">${escapeHtml(t.title)}</div>
+            ${t.day ? `<div class="task-meta">
+              <span>Срок: ${t.day}</span>
+              ${!t.done && isOverdue ? '<span class="badge overdue">просрочено</span>' : ''}
+              ${!t.done && isSoon ? '<span class="badge soon">сегодня</span>' : ''}
+            </div>` : ''}
+          </div>
+          <button class="delete" onclick="deleteTask(${i})" title="Удалить">✕</button>
+        </div>`;
+    }).join('');
+  }
+  const active = tasks.filter(t => !t.done).length;
+  const done = tasks.length - active;
+  document.getElementById('stats').textContent =
+    tasks.length ? `Осталось: ${active} • Выполнено: ${done}` : '';
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toggleTask(i) { tasks[i].done = !tasks[i].done; saveTasks(); renderTasks(); checkReminder(); }
+function deleteTask(i) { tasks.splice(i, 1); saveTasks(); renderTasks(); checkReminder(); }
+
+document.getElementById('taskForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const input = document.getElementById('taskInput');
+  const day = document.getElementById('taskDay').value;
+  const title = input.value.trim();
+  if (!title) return;
+  tasks.unshift({ title, day, done: false });
+  input.value = '';
+  document.getElementById('taskDay').value = '';
+  saveTasks(); renderTasks(); checkReminder();
+});
+
+/* ================= НАПОМИНАНИЕ ================= */
+let reminderDismissedUntil = 0;
+function checkReminder() {
+  const active = tasks.filter(t => !t.done);
+  const el = document.getElementById('reminder');
+  if (active.length && Date.now() > reminderDismissedUntil) {
+    el.classList.add('show');
+    document.getElementById('reminderText').textContent =
+      `У тебя ${active.length} несделанных ДЗ — не забудь сделать!`;
+  } else {
+    el.classList.remove('show');
+  }
+}
+function dismissReminder() {
+  reminderDismissedUntil = Date.now() + 30 * 60 * 1000; // 30 минут не напоминать
+  document.getElementById('reminder').classList.remove('show');
+}
+
+/* Звук и системное уведомление при новом ДЗ / на уроке */
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 880;
+    g.gain.setValueAtTime(0.001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    o.start(); o.stop(ctx.currentTime + 0.4);
+  } catch(e) {}
+}
+
+/* Напоминание за 10 минут до урока */
+let alertedLessons = new Set();
+function checkLessonAlert() {
+  const now = nowMinutes();
+  const today = todayName();
+  const lessons = schedule[today] || [];
+  lessons.forEach(l => {
+    const start = parseHM(l.start);
+    const diff = start - now;
+    const key = today + l.start + l.subject;
+    if (diff > 0 && diff <= 10 && !alertedLessons.has(key)) {
+      alertedLessons.add(key);
+      beep();
+      if (Notification.permission === 'granted') {
+        new Notification(`Скоро урок: ${l.subject}`, {
+          body: `Кабинет ${l.room} • начало в ${l.start}`,
+        });
+      }
+    }
+  });
+}
+
+/* Запрос разрешения на уведомления */
+if ('Notification' in window && Notification.permission === 'default') {
+  Notification.requestPermission();
+}
+
+/* ================= СТАРТ ================= */
+renderSchedule();
+renderTasks();
+checkReminder();
+updateCountdown();
+checkLessonAlert();
+
+setInterval(() => { updateCountdown(); checkLessonAlert(); }, 1000);
+setInterval(() => { renderSchedule(); checkReminder(); }, 30000);
+</script>
+</body>
+</html>
